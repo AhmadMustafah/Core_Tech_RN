@@ -47,6 +47,12 @@ export const login = createAsyncThunk(
       return rejectWithValue(authService.getErrorMessage(error));
     }
   },
+  {
+    condition: (_, { getState }) => {
+      const { isLoading } = (getState() as { auth: AuthState }).auth;
+      return !isLoading;
+    },
+  },
 );
 
 export const register = createAsyncThunk(
@@ -60,6 +66,12 @@ export const register = createAsyncThunk(
     } catch (error) {
       return rejectWithValue(authService.getErrorMessage(error));
     }
+  },
+  {
+    condition: (_, { getState }) => {
+      const { isLoading } = (getState() as { auth: AuthState }).auth;
+      return !isLoading;
+    },
   },
 );
 
@@ -112,6 +124,7 @@ const authSlice = createSlice({
       state.user = action.payload;
       state.isAuthenticated = true;
     },
+    forceLogout: clearSession,
   },
   extraReducers: builder => {
     builder
@@ -167,5 +180,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { clearError, setUser } = authSlice.actions;
+export const { clearError, setUser, forceLogout } = authSlice.actions;
 export default authSlice.reducer;

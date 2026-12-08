@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { StyleSheet, View, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { Text, FAB, Avatar } from 'react-native-paper';
-import { useFocusEffect } from '@react-navigation/native';
+import { useCachedFocusLoad } from '@/hooks/useCachedFocusLoad';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { EmptyState, LoadingState, ErrorState } from '@/components/common';
 import { supplierService } from '@/services/supplierService';
@@ -30,7 +30,7 @@ export const SupplierListScreen: React.FC<Props> = ({ navigation }) => {
     finally { setLoading(false); }
   }, []);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useCachedFocusLoad(load);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

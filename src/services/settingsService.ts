@@ -15,7 +15,9 @@ export type BackendSettings = {
 
 export const settingsService = {
   async get(): Promise<BackendSettings> {
-    const response = await apiClient.get(API_ENDPOINTS.SETTINGS.GET);
+    const response = await apiClient.get(API_ENDPOINTS.SETTINGS.GET, {
+      skipAppProgress: true,
+    });
     return unwrapData<BackendSettings>(response);
   },
 

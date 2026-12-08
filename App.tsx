@@ -6,11 +6,20 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { store } from '@/redux/store';
 import { RootNavigator } from '@/navigation/RootNavigator';
+import { navigationRef, resetToAuth } from '@/navigation/navigationRef';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { loadThemePreferences } from '@/redux/slices/themeSlice';
 import { loadSettingsPreferences, syncRemoteSettings } from '@/redux/slices/settingsSlice';
+import { forceLogout } from '@/redux/slices/authSlice';
+import { beginRequest, endRequest } from '@/redux/slices/loadingSlice';
+import { bindLoadingBridge } from '@/services/loadingBridge';
+import { onSessionInvalid } from '@/services/sessionEvents';
+import { tokenStorage } from '@/utils/storage';
 import { applyLayoutDirection, isRtlLanguage } from '@/localization';
 import { getThemeColors, borderRadius } from '@/theme';
+import { AppProgressBar, ErrorBoundary } from '@/components/common';
+import { useIdleSession } from '@/hooks/useIdleSession';
+import { useLocalization } from '@/hooks/useLocalization';
 
 const AppContent: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -21,6 +30,24 @@ const AppContent: React.FC = () => {
   const isRTL = isRtlLanguage(language);
   const isDark = themeMode === 'dark';
   const colors = useMemo(() => getThemeColors(isDark), [isDark]);
+  const { t } = useLocalization();
+  useIdleSession();
+
+  useEffect(() => {
+    bindLoadingBridge(
+      () => store.dispatch(beginRequest()),
+      () => store.dispatch(endRequest()),
+    );
+  }, []);
+
+  useEffect(() => {
+    return onSessionInvalid(() => {
+      tokenStorage.clearTokens().finally(() => {
+        dispatch(forceLogout());
+        resetToAuth();
+      });
+    });
+  }, [dispatch]);
 
   useEffect(() => {
     dispatch(loadThemePreferences());
@@ -84,13 +111,22 @@ const AppContent: React.FC = () => {
   return (
     <View style={[styles.root, { direction: isRTL ? 'rtl' : 'ltr' }]}>
       <PaperProvider theme={paperTheme}>
-        <NavigationContainer theme={navTheme} direction={isRTL ? 'rtl' : 'ltr'}>
-          <StatusBar
-            barStyle={isDark ? 'light-content' : 'dark-content'}
-            backgroundColor={colors.surface}
-          />
-          <RootNavigator />
-        </NavigationContainer>
+        <ErrorBoundary
+          fallbackTitle={t('common.crashTitle')}
+          fallbackMessage={t('common.crashMessage')}
+          retryLabel={t('common.tryAgain')}>
+          <NavigationContainer
+            ref={navigationRef}
+            theme={navTheme}
+            direction={isRTL ? 'rtl' : 'ltr'}>
+            <StatusBar
+              barStyle={isDark ? 'light-content' : 'dark-content'}
+              backgroundColor={colors.surface}
+            />
+            <RootNavigator />
+            <AppProgressBar />
+          </NavigationContainer>
+        </ErrorBoundary>
       </PaperProvider>
     </View>
   );

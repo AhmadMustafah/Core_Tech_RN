@@ -25,7 +25,9 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Icon source="alert-circle-outline" size={48} color={colors.error} />
+      <View style={[styles.iconWrap, { backgroundColor: colors.error + '14' }]}>
+        <Icon source="alert-circle-outline" size={28} color={colors.error} />
+      </View>
       <Text
         variant="titleMedium"
         style={[styles.title, { color: colors.text }, directionStyle]}>
@@ -51,6 +53,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.xl,
+  },
+  iconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     marginTop: spacing.md,

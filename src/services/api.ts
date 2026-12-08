@@ -2,6 +2,14 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { API_CONFIG } from '@/constants';
 import { API_ENDPOINTS } from '@/constants/api';
 import { tokenStorage } from '@/utils/storage';
+import { notifyRequestEnd, notifyRequestStart } from '@/services/loadingBridge';
+import { emitSessionInvalid } from '@/services/sessionEvents';
+
+export type AppRequestConfig = InternalAxiosRequestConfig & {
+  skipAppProgress?: boolean;
+  _retry?: boolean;
+  _progressStarted?: boolean;
+};
 
 let isRefreshing = false;
 let failedQueue: {
@@ -39,22 +47,34 @@ const isAuthSkipRefresh = (url?: string) =>
   );
 
 apiClient.interceptors.request.use(
-  async (config: InternalAxiosRequestConfig) => {
+  async (config: AppRequestConfig) => {
     const tokens = await tokenStorage.getTokens();
     if (tokens?.accessToken && config.headers) {
       config.headers.Authorization = `Bearer ${tokens.accessToken}`;
+    }
+    if (!config.skipAppProgress && !config._progressStarted) {
+      config._progressStarted = true;
+      notifyRequestStart();
     }
     return config;
   },
   error => Promise.reject(error),
 );
 
+const finishProgress = (config?: AppRequestConfig) => {
+  if (config?._progressStarted) {
+    config._progressStarted = false;
+    notifyRequestEnd();
+  }
+};
+
 apiClient.interceptors.response.use(
-  response => response,
+  response => {
+    finishProgress(response.config as AppRequestConfig);
+    return response;
+  },
   async (error: AxiosError) => {
-    const originalRequest = error.config as InternalAxiosRequestConfig & {
-      _retry?: boolean;
-    };
+    const originalRequest = error.config as AppRequestConfig | undefined;
 
     if (
       error.response?.status === 401 &&
@@ -103,18 +123,25 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         await tokenStorage.clearTokens();
+        emitSessionInvalid();
+        finishProgress(originalRequest);
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
       }
     }
 
+    finishProgress(originalRequest);
     return Promise.reject(error);
   },
 );
 
 export const unwrapData = <T>(response: { data?: { data?: T } }): T => {
-  return response.data?.data as T;
+  const data = response.data?.data;
+  if (data === undefined || data === null) {
+    throw new Error('INVALID_RESPONSE');
+  }
+  return data;
 };
 
 export const unwrapList = <T>(response: { data?: { data?: T[] } }): T[] => {
@@ -138,16 +165,41 @@ export const unwrapPaged = <T>(response: {
   limit: Number(response.data?.limit ?? 50),
 });
 
+const SAFE_CLIENT_MESSAGES: Record<string, string> = {
+  INVALID_RESPONSE: 'The server returned an unexpected response.',
+};
+
+const isUnsafeMessage = (value: string) =>
+  value.length > 180 ||
+  /stack|mongodb|sql|econn|enotfound|etimedout|secret|token|password|at\s+\S+\s+\(/i.test(
+    value,
+  );
+
 export const getErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError(error)) {
-    return (
-      error.response?.data?.message ||
-      error.message ||
-      'An unexpected error occurred'
-    );
+    const status = error.response?.status;
+    const raw = error.response?.data?.message;
+    const url = error.config?.url || '';
+    const isCredentialRequest = isAuthSkipRefresh(url) || /forgot|otp|reset-password|verify/i.test(url);
+    if (status === 401 && !isCredentialRequest) {
+      return 'Your session has expired. Please sign in again.';
+    }
+    if (status === 403) {
+      return 'You do not have permission to perform this action.';
+    }
+    if (!error.response) {
+      return 'Network error. Check your connection and try again.';
+    }
+    if (typeof raw === 'string' && raw.trim() && !isUnsafeMessage(raw)) {
+      return raw.trim();
+    }
+    if (status && status >= 500) {
+      return 'The service is temporarily unavailable. Try again shortly.';
+    }
+    return 'An unexpected error occurred';
   }
   if (error instanceof Error) {
-    return error.message;
+    return SAFE_CLIENT_MESSAGES[error.message] || 'An unexpected error occurred';
   }
   return 'An unexpected error occurred';
 };

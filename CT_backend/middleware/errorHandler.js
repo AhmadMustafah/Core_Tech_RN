@@ -3,7 +3,9 @@ const { ApiError } = require('../utils/apiError');
 const { logger } = require('../utils/logger');
 
 const notFound = (req, _res, next) => {
-  next(new ApiError(404, `Route not found: ${req.method} ${req.path}`));
+  const message =
+    env.nodeEnv === 'production' ? 'Route not found' : `Route not found: ${req.method} ${req.path}`;
+  next(new ApiError(404, message));
 };
 
 const errorHandler = (err, req, res, _next) => {

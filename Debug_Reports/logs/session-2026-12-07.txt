@@ -1,0 +1,54 @@
+CoreTech debugging session log
+Date: 2026-12-07 (local, UTC+5)
+Machine: Windows 10, IPv4 192.168.18.110
+App API config: ACTIVE_API_HOST = pc → http://192.168.18.90:5000/api
+
+=== Environment probes ===
+- adb: daemon started; no devices attached
+- Android SDK: C:\Users\FahadIbrahim\AppData\Local\Android\Sdk
+- AVD name present: Resizable_Experimental
+- Emulator start: FAILED
+  PANIC: Cannot find AVD system path / ANDROID_SDK_ROOT
+  Missing system image directory:
+  ...\Sdk\system-images\android-36.1\google_apis_ps16k\x86_64\
+- ffmpeg: not on PATH
+- scrcpy: not on PATH
+- Metro (8081): not listening
+- Desktop at session start: LinkedIn in Chrome (app was not in foreground)
+
+=== Backend ===
+- CT_backend `npm start` connected to MongoDB database CoreTech
+- Listening on port 5000
+- GET http://127.0.0.1:5000/health → 200
+  {"success":true,"message":"Healthy","data":{"status":"ok","service":"ct-backend"}}
+
+=== Automated tests that actually ran ===
+1) CT_backend tests/unit.test.js
+   7 passed (sanitize, pagination, logger redact, RBAC)
+
+2) CT_backend tests/api.security.test.js
+   5 passed (public health, unauthenticated 401 without stack leak,
+   tenant isolation + stock mass-assignment + RBAC,
+   forgot-password does not return OTP,
+   sale totals computed server-side and stock updated)
+
+3) CT_backend scripts/verify-api.js against live http://localhost:5000/api
+   Verification passed: auth, CRUD, inventory, RBAC, tenant isolation, dashboard
+   Created then deleted verify.*@coretech.test sale/purchase/product/customer/supplier rows
+   (script cleanup at end; did not wipe other tenants)
+
+4) npx tsc --noEmit (React Native app)
+   exit 0
+
+5) npx jest (React Native)
+   FAILED to start: Preset @react-native/jest-preset not found
+
+=== React Native UI / device ===
+Not executed. No emulator image, no USB device, Metro not running.
+
+=== Video capture ===
+Not executed. No running app UI and no screen recorder (ffmpeg/scrcpy) on PATH.
+Xbox Game Bar was not used because there was no in-app workflow to record.
+
+=== Secrets ===
+This log intentionally omits MongoDB URIs, JWT secrets, access tokens, and passwords.

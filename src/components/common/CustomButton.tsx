@@ -12,7 +12,7 @@ interface CustomButtonProps extends Omit<ButtonProps, 'children'> {
   style?: ViewStyle;
 }
 
-export const CustomButton: React.FC<CustomButtonProps> = ({
+export const CustomButton: React.FC<CustomButtonProps> = React.memo(({
   title,
   variant = 'primary',
   fullWidth = false,
@@ -63,7 +63,9 @@ export const CustomButton: React.FC<CustomButtonProps> = ({
       {title}
     </PaperButton>
   );
-};
+});
+
+CustomButton.displayName = 'CustomButton';
 
 const styles = StyleSheet.create({
   button: {

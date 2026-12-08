@@ -34,8 +34,15 @@ export const CreatePurchaseScreen: React.FC<Props> = ({ navigation }) => {
   const [status, setStatus] = useState<'pending' | 'received'>('pending');
 
   const loadLookups = useCallback(() => {
-    supplierService.getAll().then(setSuppliers);
-    productService.getAll().then(setProducts);
+    setFormError(null);
+    Promise.all([supplierService.getAll(), productService.getAll()])
+      .then(([nextSuppliers, nextProducts]) => {
+        setSuppliers(nextSuppliers);
+        setProducts(nextProducts);
+      })
+      .catch(err => {
+        setFormError(getErrorMessage(err));
+      });
   }, []);
 
   useCachedFocusLoad(loadLookups);

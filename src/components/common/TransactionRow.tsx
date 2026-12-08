@@ -34,7 +34,7 @@ const statusKey = (status: LedgerTransaction['status']): TranslationKey => {
   }
 };
 
-export const TransactionRow: React.FC<Props> = ({ item, onPress, showDivider = false }) => {
+export const TransactionRow: React.FC<Props> = React.memo(({ item, onPress, showDivider = false }) => {
   const { colors } = useAppTheme();
   const { t, language } = useLocalization();
   const isSale = item.type === 'Sale';
@@ -86,7 +86,9 @@ export const TransactionRow: React.FC<Props> = ({ item, onPress, showDivider = f
       </Text>
     </TouchableOpacity>
   );
-};
+});
+
+TransactionRow.displayName = 'TransactionRow';
 
 const styles = StyleSheet.create({
   row: {

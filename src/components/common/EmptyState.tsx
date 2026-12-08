@@ -58,9 +58,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   iconWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 56,
+    height: 56,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },

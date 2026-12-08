@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { StyleSheet, View, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { Text, FAB, Avatar } from 'react-native-paper';
-import { useFocusEffect } from '@react-navigation/native';
+import { useCachedFocusLoad } from '@/hooks/useCachedFocusLoad';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SearchBar, EmptyState, LoadingState, ErrorState } from '@/components/common';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -33,7 +33,7 @@ export const CustomerListScreen: React.FC<Props> = ({ navigation }) => {
     finally { setLoading(false); }
   }, [debouncedSearch]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useCachedFocusLoad(load, debouncedSearch);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

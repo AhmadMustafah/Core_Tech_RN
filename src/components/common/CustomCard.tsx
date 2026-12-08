@@ -14,7 +14,7 @@ interface CustomCardProps {
   headerRight?: React.ReactNode;
 }
 
-export const CustomCard: React.FC<CustomCardProps> = ({
+export const CustomCard: React.FC<CustomCardProps> = React.memo(({
   title,
   subtitle,
   children,
@@ -61,7 +61,9 @@ export const CustomCard: React.FC<CustomCardProps> = ({
   );
 
   return content;
-};
+});
+
+CustomCard.displayName = 'CustomCard';
 
 const styles = StyleSheet.create({
   card: {

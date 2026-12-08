@@ -40,8 +40,15 @@ export const CreateSaleScreen: React.FC<Props> = ({ navigation }) => {
   const [formError, setFormError] = useState<string | null>(null);
 
   const loadLookups = useCallback(() => {
-    customerService.getAll().then(setCustomers);
-    productService.getAll().then(setProducts);
+    setFormError(null);
+    Promise.all([customerService.getAll(), productService.getAll()])
+      .then(([nextCustomers, nextProducts]) => {
+        setCustomers(nextCustomers);
+        setProducts(nextProducts);
+      })
+      .catch(err => {
+        setFormError(getErrorMessage(err));
+      });
   }, []);
 
   useCachedFocusLoad(loadLookups);

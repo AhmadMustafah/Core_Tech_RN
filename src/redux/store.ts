@@ -4,6 +4,7 @@ import themeReducer from './slices/themeSlice';
 import settingsReducer from './slices/settingsSlice';
 import dashboardReducer from './slices/dashboardSlice';
 import dataSyncReducer from './slices/dataSyncSlice';
+import loadingReducer from './slices/loadingSlice';
 
 export const store = configureStore({
   reducer: {
@@ -12,6 +13,7 @@ export const store = configureStore({
     settings: settingsReducer,
     dashboard: dashboardReducer,
     dataSync: dataSyncReducer,
+    loading: loadingReducer,
   },
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({
