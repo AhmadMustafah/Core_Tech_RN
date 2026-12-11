@@ -3,7 +3,7 @@ import { Linking, ScrollView, StyleSheet } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLocalization } from '@/hooks/useLocalization';
-import { APP_NAME, APP_VERSION } from '@/constants';
+import { APP_NAME } from '@/constants';
 import type { ProfileStackParamList } from '@/types/navigation';
 import { spacing } from '@/theme';
 import { SettingsHint, SettingsNavRow, SettingsSection } from './settingsUi';
@@ -26,23 +26,7 @@ export const AboutSupportScreen: React.FC<Props> = ({ navigation }) => {
       contentContainerStyle={styles.content}>
       <SettingsHint>{t('settings.aboutSupportHint', { app: APP_NAME })}</SettingsHint>
 
-      <SettingsSection title={t('settings.about')}>
-        <SettingsNavRow
-          icon="information-outline"
-          title={t('settings.aboutApp')}
-          description={`${APP_NAME} v${APP_VERSION}`}
-          onPress={() => navigation.navigate('AboutApp')}
-        />
-        <SettingsNavRow
-          icon="shield-account-outline"
-          title={t('settings.privacyPolicy')}
-          description={t('settings.privacyPolicyDesc')}
-          last
-          onPress={() => navigation.navigate('PrivacyPolicy')}
-        />
-      </SettingsSection>
-
-      <SettingsSection title={t('settings.support')}>
+      <SettingsSection>
         <SettingsNavRow
           icon="lifebuoy"
           title={t('settings.helpCenter')}
@@ -53,8 +37,14 @@ export const AboutSupportScreen: React.FC<Props> = ({ navigation }) => {
           icon="email-outline"
           title={t('settings.contactSupport')}
           description={SUPPORT_EMAIL}
-          last
           onPress={openSupport}
+        />
+        <SettingsNavRow
+          icon="shield-account-outline"
+          title={t('settings.privacyPolicy')}
+          description={t('settings.privacyPolicyDesc')}
+          last
+          onPress={() => navigation.navigate('PrivacyPolicy')}
         />
       </SettingsSection>
     </ScrollView>
@@ -63,5 +53,5 @@ export const AboutSupportScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
+  content: { paddingTop: spacing.sm, paddingBottom: spacing.xl },
 });

@@ -4,6 +4,8 @@ import { API_ENDPOINTS } from '@/constants/api';
 import { tokenStorage } from '@/utils/storage';
 import { notifyRequestEnd, notifyRequestStart } from '@/services/loadingBridge';
 import { emitSessionInvalid } from '@/services/sessionEvents';
+import { PREVIEW_MODE } from '@/config/previewMode';
+import { previewAdapter } from '@/services/previewCatalog';
 
 export type AppRequestConfig = InternalAxiosRequestConfig & {
   skipAppProgress?: boolean;
@@ -35,6 +37,7 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
     Accept: 'application/json',
   },
+  ...(PREVIEW_MODE ? { adapter: previewAdapter } : {}),
 });
 
 const isAuthSkipRefresh = (url?: string) =>

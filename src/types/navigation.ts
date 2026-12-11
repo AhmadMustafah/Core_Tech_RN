@@ -37,6 +37,8 @@ export type ProfileStackParamList = {
   EditProfile: undefined;
   ChangePassword: undefined;
   Settings: undefined;
+  ThemeSettings: undefined;
+  LanguageSettings: undefined;
   AccountSettings: undefined;
   NotificationSettings: undefined;
   AboutSupport: undefined;

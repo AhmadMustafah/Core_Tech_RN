@@ -1,6 +1,5 @@
 import React, { useCallback } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppDispatch, useAppSelector } from '@/redux/hooks';
 import { setLanguage } from '@/redux/slices/settingsSlice';
 import { storage } from '@/utils/storage';
@@ -9,13 +8,10 @@ import { STORAGE_KEYS } from '@/constants';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLocalization } from '@/hooks/useLocalization';
 import type { Language } from '@/types';
-import type { ProfileStackParamList } from '@/types/navigation';
 import { spacing } from '@/theme';
 import { SettingsChoiceRow, SettingsHint, SettingsSection } from './settingsUi';
 
-type Props = NativeStackScreenProps<ProfileStackParamList, 'Settings'>;
-
-export const LanguageSettingsScreen: React.FC<Props> = () => {
+export const LanguageSettingsScreen: React.FC = () => {
   const { colors } = useAppTheme();
   const { t } = useLocalization();
   const dispatch = useAppDispatch();
@@ -36,7 +32,7 @@ export const LanguageSettingsScreen: React.FC<Props> = () => {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={styles.contentTight}>
       <SettingsHint>{t('settings.languageHint')}</SettingsHint>
       <SettingsSection>
         <SettingsChoiceRow
@@ -61,5 +57,5 @@ export const LanguageSettingsScreen: React.FC<Props> = () => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
+  contentTight: { paddingTop: spacing.sm, paddingBottom: spacing.xl },
 });

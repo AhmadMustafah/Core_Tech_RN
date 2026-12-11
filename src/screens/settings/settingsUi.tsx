@@ -1,9 +1,32 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Divider, Icon, Switch, Text } from 'react-native-paper';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLocalization } from '@/hooks/useLocalization';
 import { borderRadius, spacing, typography } from '@/theme';
+
+const PRESS_SPRING = { damping: 18, stiffness: 380, mass: 0.35 };
+
+const useRowPress = (disabled?: boolean) => {
+  const scale = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const onPressIn = () => {
+    if (disabled) {
+      return;
+    }
+    scale.value = withSpring(0.985, PRESS_SPRING);
+  };
+
+  const onPressOut = () => {
+    scale.value = withSpring(1, PRESS_SPRING);
+  };
+
+  return { animatedStyle, onPressIn, onPressOut };
+};
 
 export const SettingsSection: React.FC<{
   title?: string;
@@ -16,7 +39,13 @@ export const SettingsSection: React.FC<{
       {title ? (
         <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>{title}</Text>
       ) : null}
-      <View style={[styles.sectionCard, { backgroundColor: colors.surface }]}>{children}</View>
+      <View
+        style={[
+          styles.sectionCard,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}>
+        {children}
+      </View>
     </View>
   );
 };
@@ -45,11 +74,12 @@ export const SettingsNavRow: React.FC<
   const { colors } = useAppTheme();
   const { directionalIconStyle } = useLocalization();
   const interactive = Boolean(onPress);
+  const { animatedStyle, onPressIn, onPressOut } = useRowPress(!interactive);
 
   const content = (
     <>
       <View style={[styles.iconWrap, { backgroundColor: colors.surfaceVariant }]}>
-        <Icon source={icon} size={20} color={colors.primary} />
+        <Icon source={icon} size={18} color={colors.primary} />
       </View>
       <View style={styles.rowText}>
         <Text
@@ -70,16 +100,13 @@ export const SettingsNavRow: React.FC<
         ) : null}
       </View>
       {value ? (
-        <Text
-          variant="labelLarge"
-          numberOfLines={1}
-          style={[styles.value, { color: colors.primary }]}>
+        <Text variant="labelLarge" numberOfLines={1} style={[styles.value, { color: colors.primary }]}>
           {value}
         </Text>
       ) : null}
       {interactive ? (
         <View style={directionalIconStyle}>
-          <Icon source="chevron-right" size={22} color={colors.textMuted} />
+          <Icon source="chevron-right" size={20} color={colors.textMuted} />
         </View>
       ) : null}
     </>
@@ -88,12 +115,17 @@ export const SettingsNavRow: React.FC<
   return (
     <>
       {interactive ? (
-        <Pressable
-          onPress={onPress}
-          style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.primaryMuted }]}
-          accessibilityRole="button">
-          {content}
-        </Pressable>
+        <Animated.View style={animatedStyle}>
+          <Pressable
+            onPress={onPress}
+            onPressIn={onPressIn}
+            onPressOut={onPressOut}
+            android_ripple={{ color: colors.primaryMuted }}
+            style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.primaryMuted }]}
+            accessibilityRole="button">
+            {content}
+          </Pressable>
+        </Animated.View>
       ) : (
         <View style={styles.row}>{content}</View>
       )}
@@ -110,36 +142,41 @@ export const SettingsToggleRow: React.FC<
   }
 > = ({ icon, title, description, value, onValueChange, disabled, last }) => {
   const { colors } = useAppTheme();
+  const { animatedStyle, onPressIn, onPressOut } = useRowPress(disabled);
 
   return (
     <>
-      <Pressable
-        disabled={disabled}
-        onPress={() => onValueChange(!value)}
-        style={({ pressed }) => [
-          styles.row,
-          disabled && styles.disabled,
-          pressed && !disabled && { backgroundColor: colors.primaryMuted },
-        ]}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: value, disabled }}>
-        <View style={[styles.iconWrap, { backgroundColor: colors.surfaceVariant }]}>
-          <Icon source={icon} size={20} color={disabled ? colors.textMuted : colors.primary} />
-        </View>
-        <View style={styles.rowText}>
-          <Text
-            variant="bodyLarge"
-            style={{ color: disabled ? colors.textMuted : colors.text, fontWeight: '600' }}>
-            {title}
-          </Text>
-          {description ? (
-            <Text variant="bodySmall" style={{ color: colors.textSecondary, marginTop: 2 }}>
-              {description}
+      <Animated.View style={animatedStyle}>
+        <Pressable
+          disabled={disabled}
+          onPress={() => onValueChange(!value)}
+          onPressIn={onPressIn}
+          onPressOut={onPressOut}
+          style={({ pressed }) => [
+            styles.row,
+            disabled && styles.disabled,
+            pressed && !disabled && { backgroundColor: colors.primaryMuted },
+          ]}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: value, disabled }}>
+          <View style={[styles.iconWrap, { backgroundColor: colors.surfaceVariant }]}>
+            <Icon source={icon} size={18} color={disabled ? colors.textMuted : colors.primary} />
+          </View>
+          <View style={styles.rowText}>
+            <Text
+              variant="bodyLarge"
+              style={{ color: disabled ? colors.textMuted : colors.text, fontWeight: '600' }}>
+              {title}
             </Text>
-          ) : null}
-        </View>
-        <Switch value={value} onValueChange={onValueChange} disabled={disabled} />
-      </Pressable>
+            {description ? (
+              <Text variant="bodySmall" style={{ color: colors.textSecondary, marginTop: 2 }}>
+                {description}
+              </Text>
+            ) : null}
+          </View>
+          <Switch value={value} onValueChange={onValueChange} disabled={disabled} />
+        </Pressable>
+      </Animated.View>
       {last ? null : <Divider />}
     </>
   );
@@ -152,43 +189,47 @@ export const SettingsChoiceRow: React.FC<
   }
 > = ({ icon, title, description, selected, last, onPress }) => {
   const { colors } = useAppTheme();
+  const { animatedStyle, onPressIn, onPressOut } = useRowPress();
 
   return (
     <>
-      <Pressable
-        onPress={onPress}
-        style={({ pressed }) => [
-          styles.row,
-          selected && { backgroundColor: colors.primaryMuted },
-          pressed && { opacity: 0.92 },
-        ]}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}>
-        <View
-          style={[
-            styles.iconWrap,
-            { backgroundColor: selected ? colors.primary + '22' : colors.surfaceVariant },
-          ]}>
-          <Icon source={icon} size={20} color={selected ? colors.primary : colors.textSecondary} />
-        </View>
-        <View style={styles.rowText}>
-          <Text
-            variant="bodyLarge"
-            style={{ color: selected ? colors.primary : colors.text, fontWeight: '600' }}>
-            {title}
-          </Text>
-          {description ? (
-            <Text variant="bodySmall" style={{ color: colors.textSecondary, marginTop: 2 }}>
-              {description}
+      <Animated.View style={animatedStyle}>
+        <Pressable
+          onPress={onPress}
+          onPressIn={onPressIn}
+          onPressOut={onPressOut}
+          style={({ pressed }) => [
+            styles.row,
+            selected && { backgroundColor: colors.primaryMuted },
+          ]}
+          accessibilityRole="button"
+          accessibilityState={{ selected }}>
+          <View
+            style={[
+              styles.iconWrap,
+              { backgroundColor: selected ? colors.primary + '22' : colors.surfaceVariant },
+            ]}>
+            <Icon source={icon} size={18} color={selected ? colors.primary : colors.textSecondary} />
+          </View>
+          <View style={styles.rowText}>
+            <Text
+              variant="bodyLarge"
+              style={{ color: selected ? colors.primary : colors.text, fontWeight: '600' }}>
+              {title}
             </Text>
-          ) : null}
-        </View>
-        <Icon
-          source={selected ? 'check-circle' : 'circle-outline'}
-          size={22}
-          color={selected ? colors.primary : colors.border}
-        />
-      </Pressable>
+            {description ? (
+              <Text variant="bodySmall" style={{ color: colors.textSecondary, marginTop: 2 }}>
+                {description}
+              </Text>
+            ) : null}
+          </View>
+          <Icon
+            source={selected ? 'check-circle' : 'circle-outline'}
+            size={20}
+            color={selected ? colors.primary : colors.border}
+          />
+        </Pressable>
+      </Animated.View>
       {last ? null : <Divider />}
     </>
   );
@@ -197,35 +238,35 @@ export const SettingsChoiceRow: React.FC<
 const styles = StyleSheet.create({
   sectionWrap: {
     marginHorizontal: spacing.md,
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm + 4,
   },
   sectionLabel: {
     ...(typography.label as object),
     paddingHorizontal: spacing.xs,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
   sectionCard: {
     borderRadius: borderRadius.md,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
-    elevation: 1,
   },
   hint: {
     ...(typography.bodySmall as object),
     marginHorizontal: spacing.md,
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
     paddingHorizontal: spacing.xs,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.md,
-    minHeight: 64,
+    minHeight: 52,
   },
   iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: borderRadius.sm + 2,
+    width: 34,
+    height: 34,
+    borderRadius: borderRadius.sm,
     justifyContent: 'center',
     alignItems: 'center',
     marginEnd: spacing.md,
@@ -235,9 +276,9 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   value: {
-    marginEnd: spacing.sm,
+    marginEnd: spacing.xs,
     fontWeight: '600',
-    maxWidth: '34%',
+    maxWidth: '36%',
     flexShrink: 1,
   },
   disabled: {

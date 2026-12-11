@@ -1,7 +1,9 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import type { LoginRequest, RegisterRequest, User } from '@/types';
 import { authService } from '@/services/authService';
+import { PREVIEW_USER } from '@/services/previewCatalog';
 import { tokenStorage, storage } from '@/utils/storage';
+import { PREVIEW_MODE } from '@/config/previewMode';
 import { STORAGE_KEYS } from '@/constants';
 
 interface AuthState {
@@ -23,6 +25,9 @@ const initialState: AuthState = {
 };
 
 export const initializeAuth = createAsyncThunk('auth/initialize', async () => {
+  if (PREVIEW_MODE) {
+    return PREVIEW_USER;
+  }
   const tokens = await tokenStorage.getTokens();
   if (!tokens) return null;
   try {

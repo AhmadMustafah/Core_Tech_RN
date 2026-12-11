@@ -1,27 +1,33 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Avatar, Text } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useAppSelector } from '@/redux/hooks';
+import { useAppDispatch, useAppSelector } from '@/redux/hooks';
+import { setUser } from '@/redux/slices/authSlice';
 import { userService } from '@/services/userService';
 import { getErrorMessage } from '@/services/api';
 import type { User } from '@/types';
 import { useAppTheme } from '@/hooks/useAppTheme';
 import { useLocalization } from '@/hooks/useLocalization';
-import { getInitials } from '@/utils/formatters';
 import type { ProfileStackParamList } from '@/types/navigation';
 import { borderRadius, spacing } from '@/theme';
 import { CustomButton, CustomInput } from '@/components/common';
-import { SettingsNavRow, SettingsSection } from './settingsUi';
+import { SettingsHint, SettingsNavRow, SettingsSection } from './settingsUi';
 
 type Props = NativeStackScreenProps<ProfileStackParamList, 'AccountSettings'>;
 
-export const AccountSettingsScreen: React.FC<Props> = ({ navigation }) => {
+export const AccountSettingsScreen: React.FC<Props> = () => {
   const { colors } = useAppTheme();
   const { t } = useLocalization();
+  const dispatch = useAppDispatch();
   const user = useAppSelector(state => state.auth.user);
   const [team, setTeam] = useState<User[]>([]);
   const [businessName, setBusinessName] = useState(user?.company || '');
+  const [companyEmail, setCompanyEmail] = useState('');
+  const [companyPhone, setCompanyPhone] = useState('');
+  const [companyMessage, setCompanyMessage] = useState<string | null>(null);
+  const [companyError, setCompanyError] = useState<string | null>(null);
+  const [savingCompany, setSavingCompany] = useState(false);
   const [memberName, setMemberName] = useState('');
   const [memberEmail, setMemberEmail] = useState('');
   const [memberPassword, setMemberPassword] = useState('');
@@ -30,6 +36,7 @@ export const AccountSettingsScreen: React.FC<Props> = ({ navigation }) => {
   const role = String(user?.role || '').toLowerCase();
   const canListUsers = role === 'admin' || role === 'manager';
   const canCreateUsers = role === 'admin';
+  const canEditCompany = role === 'admin';
 
   const loadTeam = () => {
     if (!canListUsers) return;
@@ -38,10 +45,39 @@ export const AccountSettingsScreen: React.FC<Props> = ({ navigation }) => {
 
   useEffect(() => {
     loadTeam();
-    userService.getBusiness().then(biz => {
-      if (biz?.name) setBusinessName(biz.name);
-    }).catch(() => undefined);
+    userService
+      .getBusiness()
+      .then(biz => {
+        if (!biz) return;
+        if (biz.name) setBusinessName(biz.name);
+        setCompanyEmail(biz.email ?? '');
+        setCompanyPhone(biz.phone ?? '');
+      })
+      .catch(() => undefined);
   }, [canListUsers]);
+
+  const saveCompany = async () => {
+    const name = businessName.trim();
+    if (!name || savingCompany || !canEditCompany) return;
+    setCompanyError(null);
+    setCompanyMessage(null);
+    setSavingCompany(true);
+    try {
+      await userService.updateBusiness({
+        name,
+        email: companyEmail.trim() || undefined,
+        phone: companyPhone.trim() || undefined,
+      });
+      if (user) {
+        dispatch(setUser({ ...user, company: name }));
+      }
+      setCompanyMessage(t('settings.companySaved'));
+    } catch (err) {
+      setCompanyError(getErrorMessage(err));
+    } finally {
+      setSavingCompany(false);
+    }
+  };
 
   const addMember = async () => {
     if (saving) return;
@@ -69,64 +105,76 @@ export const AccountSettingsScreen: React.FC<Props> = ({ navigation }) => {
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}>
-      <View style={[styles.profileCard, { backgroundColor: colors.surface }]}>
-        <Avatar.Text
-          size={64}
-          label={getInitials(user?.name || 'U')}
-          color={colors.onPrimary}
-          style={{ backgroundColor: colors.primary }}
+      <SettingsHint>{t('settings.companyInformationDesc')}</SettingsHint>
+      <View style={[styles.form, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        {companyError ? (
+          <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{companyError}</Text>
+        ) : null}
+        {companyMessage ? (
+          <Text style={{ color: colors.success, marginBottom: spacing.sm }}>{companyMessage}</Text>
+        ) : null}
+        <CustomInput
+          label={t('auth.company')}
+          value={businessName}
+          onChangeText={value => {
+            setBusinessName(value);
+            setCompanyMessage(null);
+            setCompanyError(null);
+          }}
+          editable={canEditCompany}
         />
-        <View style={styles.profileText}>
-          <Text
-            variant="titleMedium"
-            numberOfLines={1}
-            style={{ color: colors.text, fontWeight: '700' }}>
-            {user?.name || t('settings.account')}
-          </Text>
-          <Text
-            variant="bodySmall"
-            numberOfLines={1}
-            style={{ color: colors.textSecondary, marginTop: 2 }}>
-            {user?.email}
-          </Text>
-          {user?.company ? (
-            <Text variant="bodySmall" style={{ color: colors.textMuted, marginTop: 2 }}>
-              {user.company}
-            </Text>
-          ) : null}
-          {user?.role ? (
-            <View style={[styles.roleBadge, { backgroundColor: colors.primaryMuted }]}>
-              <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 12 }}>
-                {user.role}
-              </Text>
-            </View>
-          ) : null}
-        </View>
+        <CustomInput
+          label={t('auth.email')}
+          value={companyEmail}
+          onChangeText={value => {
+            setCompanyEmail(value);
+            setCompanyMessage(null);
+            setCompanyError(null);
+          }}
+          keyboardType="email-address"
+          editable={canEditCompany}
+        />
+        <CustomInput
+          label={t('auth.phone')}
+          value={companyPhone}
+          onChangeText={value => {
+            setCompanyPhone(value);
+            setCompanyMessage(null);
+            setCompanyError(null);
+          }}
+          keyboardType="phone-pad"
+          editable={canEditCompany}
+        />
+        {canEditCompany ? (
+          <CustomButton
+            title={t('common.update')}
+            onPress={saveCompany}
+            loading={savingCompany}
+            disabled={!businessName.trim()}
+            fullWidth
+          />
+        ) : null}
       </View>
-
-      <SettingsSection>
-        <SettingsNavRow
-          icon="account-edit-outline"
-          title={t('settings.accountProfile')}
-          description={t('settings.accountProfileDesc')}
-          onPress={() => navigation.navigate('EditProfile')}
-        />
-        <SettingsNavRow
-          icon="office-building-outline"
-          title={t('settings.accountCompany')}
-          description={businessName || user?.company || t('settings.accountCompanyEmpty')}
-          last
-          onPress={() => navigation.navigate('EditProfile')}
-        />
-      </SettingsSection>
 
       {canCreateUsers ? (
         <SettingsSection title={t('users.addMember')}>
           <View style={styles.invite}>
-            {memberError ? <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{memberError}</Text> : null}
+            {memberError ? (
+              <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{memberError}</Text>
+            ) : null}
             <CustomInput label={t('auth.fullName')} value={memberName} onChangeText={setMemberName} />
-            <CustomInput label={t('auth.email')} value={memberEmail} onChangeText={setMemberEmail} keyboardType="email-address" />
-            <CustomInput label={t('users.password')} value={memberPassword} onChangeText={setMemberPassword} secureTextEntry />
+            <CustomInput
+              label={t('auth.email')}
+              value={memberEmail}
+              onChangeText={setMemberEmail}
+              keyboardType="email-address"
+            />
+            <CustomInput
+              label={t('users.password')}
+              value={memberPassword}
+              onChangeText={setMemberPassword}
+              secureTextEntry
+            />
             <CustomButton
               title={t('users.addMember')}
               onPress={addMember}
@@ -157,29 +205,15 @@ export const AccountSettingsScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
-  profileCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  content: { paddingTop: spacing.sm, paddingBottom: spacing.xl },
+  form: {
     marginHorizontal: spacing.md,
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm + 4,
     padding: spacing.md,
     borderRadius: borderRadius.md,
-    elevation: 1,
-    gap: spacing.md,
-  },
-  profileText: {
-    flex: 1,
-    minWidth: 0,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   invite: {
     padding: spacing.md,
-  },
-  roleBadge: {
-    alignSelf: 'flex-start',
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: borderRadius.full,
   },
 });

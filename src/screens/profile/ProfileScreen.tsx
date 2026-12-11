@@ -1,10 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Avatar, Icon, Text } from 'react-native-paper';
+import { Icon, Text } from 'react-native-paper';
 import { CompositeScreenProps } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { CustomButton, LogoutConfirmModal } from '@/components/common';
+import { LogoutConfirmModal } from '@/components/common';
 import { resetToLogin } from '@/navigation/navHelpers';
 import { useAuth } from '@/hooks/useAuth';
 import { useAppTheme } from '@/hooks/useAppTheme';
@@ -26,7 +26,7 @@ type Props = CompositeScreenProps<
 export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
   const { user, logout, isLoggingOut } = useAuth();
   const { colors } = useAppTheme();
-  const { t } = useLocalization();
+  const { t, directionStyle } = useLocalization();
   const [logoutVisible, setLogoutVisible] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
 
@@ -62,38 +62,41 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}>
-      <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.borderLight }]}>
-        <View style={styles.heroRow}>
-          <Avatar.Text
-            size={72}
-            label={getInitials(user?.name || t('common.user'))}
-            color={colors.onPrimary}
-            style={{ backgroundColor: colors.primary }}
-          />
-          <View style={styles.heroText}>
-            <Text variant="titleLarge" numberOfLines={2} style={{ color: colors.text, fontWeight: '700' }}>
-              {user?.name || t('common.user')}
-            </Text>
-            {user?.role ? (
-              <View style={[styles.roleBadge, { backgroundColor: colors.primaryMuted }]}>
-                <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 12, textTransform: 'capitalize' }}>
-                  {user.role}
-                </Text>
-              </View>
-            ) : null}
-            {user?.email ? (
-              <Text variant="bodySmall" numberOfLines={1} style={{ color: colors.textSecondary, marginTop: 6 }}>
-                {user.email}
-              </Text>
-            ) : null}
-          </View>
+      <View style={styles.header}>
+        <View style={[styles.avatar, { backgroundColor: colors.primaryMuted, borderColor: colors.primary }]}>
+          <Text style={[styles.initials, { color: colors.primary }]}>
+            {getInitials(user?.name || t('common.user'))}
+          </Text>
         </View>
-        <CustomButton
-          title={t('profile.editProfile')}
-          variant="outline"
-          compact
+        <View style={styles.headerCopy}>
+          <Text numberOfLines={1} style={[styles.name, { color: colors.text }, directionStyle]}>
+            {user?.name || t('common.user')}
+          </Text>
+          {user?.role ? (
+            <Text numberOfLines={1} style={[styles.role, { color: colors.textSecondary }, directionStyle]}>
+              {user.role}
+            </Text>
+          ) : null}
+          {user?.company ? (
+            <View style={styles.companyRow}>
+              <Icon source="domain" size={13} color={colors.textMuted} />
+              <Text numberOfLines={1} style={[styles.company, { color: colors.textMuted }, directionStyle]}>
+                {user.company}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <Pressable
           onPress={() => navigation.navigate('EditProfile')}
-        />
+          accessibilityRole="button"
+          accessibilityLabel={t('profile.editProfile')}
+          hitSlop={4}
+          style={({ pressed }) => [
+            styles.editButton,
+            pressed && { backgroundColor: colors.primaryMuted },
+          ]}>
+          <Icon source="account-edit-outline" size={20} color={colors.primary} />
+        </Pressable>
       </View>
 
       {(user?.email || user?.phone) ? (
@@ -111,27 +114,6 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
               icon="phone-outline"
               title={t('profile.phone')}
               description={user.phone}
-              last
-            />
-          ) : null}
-        </SettingsSection>
-      ) : null}
-
-      {(user?.company || user?.role) ? (
-        <SettingsSection title={t('profile.workInfo')}>
-          {user?.company ? (
-            <SettingsNavRow
-              icon="office-building-outline"
-              title={t('profile.company')}
-              description={user.company}
-              last={!user?.role}
-            />
-          ) : null}
-          {user?.role ? (
-            <SettingsNavRow
-              icon="badge-account-outline"
-              title={t('profile.role')}
-              description={user.role}
               last
             />
           ) : null}
@@ -201,30 +183,62 @@ export const ProfileScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingTop: spacing.md, paddingBottom: spacing.xxl },
-  hero: {
-    marginHorizontal: spacing.md,
-    marginBottom: spacing.md,
-    padding: spacing.lg,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    gap: spacing.md,
-  },
-  heroRow: {
+  content: { paddingTop: spacing.sm, paddingBottom: spacing.xxl },
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
     gap: spacing.md,
   },
-  heroText: {
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  initials: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.2,
+  },
+  headerCopy: {
     flex: 1,
     minWidth: 0,
   },
-  roleBadge: {
-    alignSelf: 'flex-start',
-    marginTop: 6,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: borderRadius.full,
+  name: {
+    fontSize: 18,
+    lineHeight: 23,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+  },
+  role: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 2,
+    fontWeight: '600',
+    textTransform: 'capitalize',
+  },
+  companyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 3,
+  },
+  company: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '500',
+  },
+  editButton: {
+    width: 44,
+    height: 44,
+    borderRadius: borderRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   logoutRow: {
     flexDirection: 'row',
